@@ -102,7 +102,6 @@ enum GameSettingsFile {
         "phone_motion": ["auto", "1", "0"],
         "metal_hud": ["0", "1"],
         "virtual_nmouse": ["1", "0"],
-        "no_bc_astc": ["auto", "all", "bc123", "bc1", "0"],
         "mem_purge_mb": ["0", "2048", "4096"],
         // HDR output (DM_HDR, passed through as a switch the game's launcher.json offers): 0 off, 1 SDR shown as HDR (BT.2446), 2 the game's own HDR, 3 the light the game's tone map hid
         "DM_HDR": ["0", "1", "2", "3"],
@@ -419,7 +418,7 @@ enum GameSettingsFile {
     /// Rows no profile covers nor clears (`replaceAll`).
     static let keptAcrossProfiles = [GameLanguageLogic.key, GameHDRLogic.key, "touch_size", "touch_stick", "touch_size_portrait", "touch_stick_portrait", "audio_mute",
                                      "audio_mix", "rotation", "stick_deadzone_l", "stick_deadzone_r", "sw2_controllers", "motion", "phone_motion", "metal_hud",
-                                     "virtual_nmouse", "no_bc_astc", "mem_purge_mb",
+                                     "virtual_nmouse", "mem_purge_mb",
                                      "DM_RUMBLE", "DM_RUMBLE_GAIN", "DM_RUMBLE_MIN", "DM_TOUCH_HAPTICS", "DM_PAD_PRESS_TO_JOIN", "DM_MENU_BUTTON",
                                      "DM_SCREEN_ASPECT", "DM_PAD_LETTERS", "pad_back",
                                      "sw2_motion", "sw2_motion_side", "pad_merge", "stick_motion", "shake_g", "pad_layout_preset", "audio_channels",
