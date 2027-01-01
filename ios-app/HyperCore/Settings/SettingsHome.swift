@@ -95,6 +95,7 @@ struct SettingsHome: View {
     @State private var autoSaveSourceId = AppSettings.string(AutoSaveSync.sourceKey) ?? ""
     @State private var shaderSyncSourceId = AppSettings.string(ShaderPackSyncLogic.settingKey) ?? ""
     @State private var playPrefsOpen = false
+    @State private var buildPrefsOpen = false
     @State private var playAudioMute = AppSettings.string(GlobalPlayPrefsLogic.audioMuteKey) == "1"
     @State private var playAudioMix = AppSettings.string(GlobalPlayPrefsLogic.audioMixKey) == "1"
     @State private var playAudioChannels = GlobalPlayPrefsLogic.audioChannels(global: AppSettings.string) ?? "2"
@@ -270,7 +271,7 @@ struct SettingsHome: View {
                 if let exp = SigningInspector.current.expirationSummary, profileWarn {
                     return String(localized: "Profil : \(exp)")
                 }
-                return identity == 1 ? String(localized: "Pour jouer dans iBuilderNX") : String(localized: "Utile seulement pour jouer dans iBuilderNX : sans lui, un build s'exporte")
+                return identity == 1 ? String(localized: "Pour jouer dans Znx Builder") : String(localized: "Utile seulement pour jouer dans Znx Builder : sans lui, un build s'exporte")
             }()
             tile(String(localized: "Certificat"), "checkmark.seal.fill", certValue, certTone,
                  certNote) { showAdvanced = true }
@@ -483,8 +484,19 @@ struct SettingsHome: View {
 
     private var buildGroup: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(title: "Moteur de Build")
-            GroupCard { buildRows }
+            SectionLabel(title: "Build & performance")
+            GroupCard {
+                DisclosureHeader(
+                    title: "Réglages de build",
+                    subtitle: "Qualité, vitesse, cache et préparation des shaders",
+                    open: $buildPrefsOpen
+                )
+                .accessibilityIdentifier("settings-build-prefs")
+                if buildPrefsOpen {
+                    Hairline()
+                    buildRows
+                }
+            }
         }
     }
 
@@ -607,7 +619,7 @@ struct SettingsHome: View {
         separator
         switchRow("Estimations d'impact des réglages", "Sur la fiche d'un jeu, trois pastilles (images par seconde, chauffe, mémoire) estiment l'effet de ses réglages. Ce sont des ordres de grandeur, pas des mesures.", $impactBadges) { AppSettings.set("perf_impact_badges", bool: $0) }
         separator
-        switchRow("Fermer l'app en quittant un jeu", "Désactivé : Quitter arrête le jeu et te ramène dans iBuilderNX (rouvrir l'app pour lancer un autre jeu). Activé : Quitter ferme l'app, comme avant.", $quitClosesApp) { UIPrefs.quitClosesApp = $0 }
+        switchRow("Fermer l'app en quittant un jeu", "Désactivé : Quitter arrête le jeu et te ramène dans Znx Builder (rouvrir l'app pour lancer un autre jeu). Activé : Quitter ferme l'app, comme avant.", $quitClosesApp) { UIPrefs.quitClosesApp = $0 }
         separator
         found("Cache de shaders : \(byteText(shaderCache))") {
             HStack {
@@ -910,25 +922,18 @@ struct SettingsHome: View {
                         caption: "Un problème ? Envoie tes logs pour aider à améliorer l'app (sans données privées).")
             }.buttonStyle(.plain).disabled(buildingAirReport).accessibilityIdentifier("settings-air-report")
         }
-        separator
-        found("Avancé", "stockage, signature, preuves") {
-            Button { showAdvanced = true } label: { ListRow(title: "Avancé", value: "stockage, signature, preuves", symbol: "slider.horizontal.3") }.buttonStyle(.plain)
-        }
+
         separator
         found("Pourquoi ?", "moteur choisi, lancements, fins de partie") {
             Button { page = "pourquoi" } label: { ListRow(title: "Pourquoi ?", value: "moteur choisi, lancements, fins de partie", symbol: "questionmark.bubble") }.buttonStyle(.plain)
         }
-        separator
-        found("Labo moteur", "fonctions exportées, réglages en jeu") {
-            Button { page = "labo" } label: { ListRow(title: "Labo moteur", value: "fonctions exportées, réglages en jeu", symbol: "cpu") }.buttonStyle(.plain)
-        }
+
         separator
         found("Licences", "ce que l'app embarque", names: LicensesPage.searchNames) {
             Button { page = "licences" } label: { ListRow(title: "Licences", value: "ce que l'app embarque", symbol: "doc.plaintext") }.buttonStyle(.plain)
                 .accessibilityIdentifier("settings-licenses")
         }
-        separator
-        found("Diagnostics cachés") { ListRow(title: "Diagnostics cachés", value: "dossier .diag de l'app", chevron: false) }
+
         separator
         found("Version") { ListRow(title: "Version", value: Self.versionText, chevron: false) }
     }
@@ -1077,7 +1082,7 @@ struct SettingsHome: View {
         sharingLogs = true
         Task {
             // every log is read, scrubbed (LogRedactor) and zipped: seconds, off the main thread.  nil when there is no log yet (same message as PlayerHome)
-            let url = await Task.detached(priority: .userInitiated) { DiagnosticLogs.zip(name: "iBuilderNX") }.value
+            let url = await Task.detached(priority: .userInitiated) { DiagnosticLogs.zip(name: "Znx Builder") }.value
             sharingLogs = false
             if let url { shareURL = url; logsMessage = nil } else { logsMessage = String(localized: "Il n'y a pas encore de log.") }
         }
@@ -1181,7 +1186,7 @@ struct KeysPage: View {
                     let certDot: Mark = certEval.health.isHealthy ? .good : (certEval.health.isProblem ? .bad : .none)
                     check(certDot, Text("Certificat de signature"), certEval.label)
                     let play = CertTeamCheck.playInApp(health: identity < 0 ? .presentUnknown : certEval.health, relaxedEnv: String(cString: gameapp_relaxed_signing_env()))
-                    check(play.can == true ? .good : (play.can == false ? .bad : .warn), Text("Jouer dans iBuilderNX"), play.label)
+                    check(play.can == true ? .good : (play.can == false ? .bad : .warn), Text("Jouer dans Znx Builder"), play.label)
                     if let exp = SigningInspector.current.expirationSummary {
                         check((SigningInspector.current.isExpired || SigningInspector.current.isExpiringSoon) ? .bad : .good,
                               Text("Expiration du profil"), exp)
@@ -1283,7 +1288,7 @@ struct SourcesPage: View {
                     SectionLabel(title: "Dossiers : iCloud, NAS, Fichiers")
                     InfoHintButton(
                         title: "Dossiers locaux & iCloud",
-                        message: "Choisis un dossier dans l'app Fichiers (iCloud Drive, Drive, Dropbox ou partage SMB). iBuilderNX garde un signet, lit le dossier et deux niveaux de sous-dossiers, et copie un jeu à la demande."
+                        message: "Choisis un dossier dans l'app Fichiers (iCloud Drive, Drive, Dropbox ou partage SMB). Znx Builder garde un signet, lit le dossier et deux niveaux de sous-dossiers, et copie un jeu à la demande."
                     )
                 }
                 GroupCard {
@@ -1291,7 +1296,7 @@ struct SourcesPage: View {
                     ForEach(folders) { s in sourceRow(s); Hairline() }
                     if ImportMode.copyOnly {
                         ListRow(title: "Ajouter un dossier", value: "indisponible", symbol: "folder.badge.plus")
-                        Text("Avec cette signature (FlareStore), iOS refuse d'ouvrir un dossier sur place. Dépose les jeux dans Fichiers › iBuilderNX › games, ou utilise le NAS SFTP.")
+                        Text("Avec cette signature (FlareStore), iOS refuse d'ouvrir un dossier sur place. Dépose les jeux dans Fichiers › Znx Builder › games, ou utilise le NAS SFTP.")
                             .font(Theme.body(12)).foregroundStyle(Theme.warn).fixedSize(horizontal: false, vertical: true)
                     } else {
                         Button { addFolder = true } label: { ListRow(title: "Ajouter un dossier", value: nil, symbol: "folder.badge.plus") }.buttonStyle(.plain)
