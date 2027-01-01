@@ -94,8 +94,6 @@ struct SettingsHome: View {
     @State private var mirrorURL = AppSettings.string("shader_pack_mirror_url") ?? ""
     @State private var autoSaveSourceId = AppSettings.string(AutoSaveSync.sourceKey) ?? ""
     @State private var shaderSyncSourceId = AppSettings.string(ShaderPackSyncLogic.settingKey) ?? ""
-    @State private var buildAdvancedOpen = false
-    @State private var buildExperimentalOpen = false
     @State private var playPrefsOpen = false
     @State private var playAudioMute = AppSettings.string(GlobalPlayPrefsLogic.audioMuteKey) == "1"
     @State private var playAudioMix = AppSettings.string(GlobalPlayPrefsLogic.audioMixKey) == "1"
@@ -624,71 +622,7 @@ struct SettingsHome: View {
             separator
             found("Listes de départ", SeedListsRow.caption, "Tout télécharger pour jouer hors ligne") { SeedListsRow() }
         }
-        separator
-        if !searching {
-            DisclosureHeader(title: "Options avancées du build", subtitle: "Chauffe, taille des shaders, cache et miroir", open: $buildAdvancedOpen)
-                .accessibilityIdentifier("settings-build-advanced")
-        }
-        if buildAdvancedOpen || searching {
-            separator
-            switchRow("Gouverneur thermique", "Ralentit le build dès que l'\(DeviceCompat.deviceWord) chauffe (moins de tâches, petites pauses) au lieu de rester à pleine vitesse. Activé ou non, le build attend si l'\(DeviceCompat.deviceWord) devient critique. S'applique au prochain build.", $adaptiveThermal) { AppSettings.set("adaptive_thermal", bool: $0) }
-            separator
-            switchRow("Barre de diagnostic en jeu", "La barre en haut de l'écran pendant la partie : temps GPU, thermique, chemin MetalFX et état de CoolBoost. Éteinte par défaut.", $gameHUD) { AppSettings.set("game_hud", bool: $0) }
-            separator
-            // the shared ranges of identical files are not part of this: every build makes them (`shaderpack::lib_dedup_wanted`), and unlike this they translate nothing again
-            switchRow("Réduire la taille des shaders", "Allège le code des shaders : plus de shaders tiennent dans le cache de Metal. S'applique au prochain build, qui traduit de nouveau tous les shaders.", $minify) { AppSettings.set("shader_minify", bool: $0) }
-            separator
-            switchRow("Pré-chauffe nocturne sur chargeur", "Après un build, prépare les shaders restants quand l'\(DeviceCompat.deviceWord) est branché et n'est pas chaud, le plus souvent la nuit.", $autoOvernightPrep) { AppSettings.set("auto_overnight_prep", bool: $0) }
-            separator
-            switchRow("Cache de traduction en deux fichiers", "Au lieu d'environ 42 000 petits fichiers : les scans d'iOS sont plus rapides. S'applique au prochain build.", $singleFileCas) { AppSettings.set("shader_single_file_cas", bool: $0) }
-            separator
-            found("Dépôt de packs de shaders (.shaders.tar)") { mirrorRow }
-        }
-        separator
-        if !searching {
-            DisclosureHeader(title: "Expérimental (build)", subtitle: "Turbo Apple Silicon, traducteur optimisé", tint: Theme.warn, open: $buildExperimentalOpen)
-                .accessibilityIdentifier("settings-build-experimental")
-        }
-        if buildExperimentalOpen || searching {
-            separator
-            if !searching { Label("Options expérimentales de compilation : peuvent allonger le build ou provoquer des erreurs graphiques.",
-                  systemImage: "exclamationmark.triangle.fill")
-                .font(Theme.body(11, .medium))
-                .foregroundStyle(Theme.warn)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 16).padding(.vertical, 10) }
-            separator
-            switchRow("Turbo Apple Silicon (expérimental)", "Réécrit les boucles atomiques et active aussi la réduction des shaders et la pré-compilation Metal en parallèle. Gain non mesuré. S'applique au prochain build.", $appleTurbo) { on in
-                AppSettings.set("apple_silicon_turbo", bool: on)
-                let transition = TurboToggleLogic.toggle(
-                    to: on,
-                    current: TurboToggleLogic.State(minify: minify, pipelinedPrep: pipelinedPrep),
-                    savedPrev: TurboToggleLogic.loadSaved()
-                )
-                if let prev = transition.savePrev {
-                    TurboToggleLogic.savePrev(prev)
-                }
-                if transition.clearPrev {
-                    TurboToggleLogic.clearPrev()
-                }
-                minify = transition.next.minify
-                pipelinedPrep = transition.next.pipelinedPrep
-                AppSettings.set("shader_minify", bool: transition.next.minify)
-                AppSettings.set("pipelined_metal_prep", bool: transition.next.pipelinedPrep)
-            }
-            separator
-            switchRow("Traducteur optimisé (expérimental)", "Shaders plus petits et plus rapides, mais un jeu construit avec peut avoir des erreurs graphiques. S'applique au prochain build ; coupe-le et reconstruis si un jeu est abîmé.", $optimized) { AppSettings.set("xlate_optimized", bool: $0) }
-            separator
-            switchRow("Pré-compilation Metal en parallèle", "Prépare les shaders prioritaires sur le GPU pendant que le CPU traduit le reste. Gain non mesuré.", $pipelinedPrep) { AppSettings.set("pipelined_metal_prep", bool: $0) }
-            separator
-            switchRow("Recherche générique de shaders (expérimental)", "Automatique par défaut quand le format des shaders d'un jeu n'est pas reconnu. Activer cette option force la recherche octet par octet sur tous les fichiers non ouverts, même pour les formats connus (build plus long). S'applique au prochain build.", $shaderCarve) { AppSettings.set("shader_carve", bool: $0) }
-            separator
-            switchRow("FP16 des pixel shaders (expérimental)", "Passe en demi-précision (half) les variables de couleur sûres des pixel shaders en .metal : moins de travail GPU. Les shaders compilés en AIR ne changent pas. Peut causer du banding ; coupe-le et reconstruis si un jeu est abîmé. S'applique au prochain build.", $fp16Relax) { AppSettings.set("shader_fp16_relax", bool: $0) }
-            separator
-            switchRow("Fusion des shaders identiques (expérimental)", "Un shader identique à un autre, au nommage près, reprend exactement le même texte : moins de compilations Metal en double. S'applique au prochain build.", $structDedup) { AppSettings.set("shader_struct_dedup", bool: $0) }
-            separator
-            switchRow("Shaders OpenGL gardés d'une session à l'autre (expérimental)", "Les shaders OpenGL qu'un jeu compile en jouant sont gardés, puis traduits au lancement suivant : ce qui manquait à l'écran apparaît dès la session d'après. S'applique au prochain lancement du jeu.", $glCapture) { AppSettings.set("shader_gl_capture", bool: $0) }
-        }
+
     }
 
     private var buildPaceSelection: Binding<String> {
