@@ -188,7 +188,7 @@ pub fn game_setting(key: &str, value: &str) -> Option<(&'static str, String)> {
         ("sw2_controllers", m @ ("0" | "1")) => hit("DM_SW2", m),
         ("metal_hud", m @ ("0" | "1")) => hit("DM_METAL_HUD", m),
         ("virtual_nmouse", m @ ("0" | "1")) => hit("DM_VIRTUAL_NMOUSE", m),
-        ("no_bc_astc", m @ ("all" | "bc123" | "bc1" | "0")) => hit("DM_NO_BC_ASTC", m),
+        ("no_bc_astc", "all") => hit("DM_NO_BC_ASTC", "all"),
         // no `pad_layout_portrait` any more: nxnative 12809b7's DmGamepad.m has one touch layout (+ Tap, the in-game menu's) and reads no DM_PAD_LAYOUT_PORTRAIT
         // the Switch 2 controllers' GL / GR back buttons (nxnative 12809b7: DM_PAD_MAP's source-only names, unassigned by default; DmGamepad.m reads it at the start)
         ("pad_back", "zlzr") => hit("DM_PAD_MAP", "GL=ZL,GR=ZR"),
@@ -626,7 +626,7 @@ pub const GAME_SETTING_CHOICES: [(&str, &[&str]); 93] = [
     ("sw2_controllers", &["0", "1"]),
     ("metal_hud", &["0", "1"]),
     ("virtual_nmouse", &["1", "0"]),
-    ("no_bc_astc", &["all", "bc123", "bc1", "0"]),
+    ("no_bc_astc", &["all"]),
     ("pad_back", &["zlzr", "lr", "l3r3"]),
     ("present_aa", &["0", "1"]),
     ("present_color", &["off", "neutral", "vivid", "cinema"]),
@@ -1827,6 +1827,22 @@ mod generic_settings_tests {
         // the old portrait layout row sets nothing: the engine no longer reads DM_PAD_LAYOUT_PORTRAIT (a settings.tsv that has it stays harmless)
         assert_eq!(game_setting("pad_layout_portrait", "3d"), None);
         assert!(setting_owned_envs("pad_layout_portrait").is_empty());
+    }
+
+    #[test]
+    fn no_bc_textures_use_astc_all_only() {
+        assert_eq!(
+            game_setting("no_bc_astc", "all"),
+            Some(("DM_NO_BC_ASTC", "all".into()))
+        );
+        for value in ["auto", "bc123", "bc1", "0"] {
+            assert_eq!(
+                game_setting("no_bc_astc", value),
+                None,
+                "no_bc_astc={value} must not override ASTC All"
+            );
+        }
+        assert_eq!(setting_owned_envs("no_bc_astc"), &["DM_NO_BC_ASTC"]);
     }
 
     #[test]
